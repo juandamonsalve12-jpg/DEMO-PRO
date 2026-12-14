@@ -778,14 +778,14 @@
     }
 
     function isAsistenciaText(text) {
-      return /(asistencia|asistencias|hogar|hogares|empresa|empresas|red interna|alcantarillado|electrodomestico|electrodoméstico)/i.test(text);
+      return /\b(asistencia|asistencias|hogar|hogares|empresa|empresas|red interna|alcantarillado|electrodomestico|electrodoméstico)\b/i.test(text);
     }
 
     function extractCedula(text) {
       const labeled = text.match(/(?:c[eé]dula|c\.?\s*c\.?|cc|doc|id)\s*[:#-]?\s*(\d{6,12})/i);
       if (labeled && labeled[1]) return labeled[1];
-      const cleaned = text.replace(/(?:hoy\s+)?(?:vend[ií]|cerr[eé]|llevo|met[ií]|sum[oó]|hice|report[oó])\s+\d{1,3}\s*(?:ventas?|cierres?)?/gi, ' ');
-      const num = cleaned.match(/(\d{6,12})/);
+      const cleaned = text.replace(/(?:hoy\s+)?(?:vend[ií]|cerr[eé]|llevo|met[ií]|sum[oó]|hice|report[oó])\s+\d{1,3}\s*(?:ventas?|cierres?)?\b/gi, ' ');
+      const num = cleaned.match(/\b(\d{6,12})\b/);
       return num ? num[1] : '';
     }
 
@@ -794,7 +794,7 @@
       const lower = text.toLowerCase();
       if (lower.includes('?') || lower.includes('¿')) return null;
 
-      const match = lower.match(/(?:hoy\s+)?(?:vend[ií]|cerr[eé]|llevo|met[ií]|sum[oó]|hice|report[oó])\s+(\d{1,3})\s*(?:ventas?|cierres?)?/);
+      const match = lower.match(/(?:hoy\s+)?(?:vend[ií]|cerr[eé]|llevo|met[ií]|sum[oó]|hice|report[oó])\s+(\d{1,3})\s*(?:ventas?|cierres?)?\b/);
       if (!match) return null;
 
       const count = parseInt(match[1], 10);
