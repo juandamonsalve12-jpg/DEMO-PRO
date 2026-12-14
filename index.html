@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="es" translate="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="google" content="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Juanda Responde PRO - IA Comercial en Tiempo Real</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #050806;
+      --tarjeta: #111914;
+      --tarjeta-2: #16221a;
+      --acento: #10b981;
+      --acento-suave: #34d399;
+      --azul: #059669;
+      --dorado: #fbbf24;
+      --texto: #f8fafc;
+      --silenciado: #94a3b8;
+      --borde: #1e2e24;
+      --error: #f87171;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--texto);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Selector de canal y PIN */
+    #access-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, #0d1a12 0%, #050806 72%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 900;
+      overflow-y: auto;
+    }
+    #access-screen.oculto { display: none; }
+
+    .access-card {
+      width: 100%;
+      max-width: 540px;
+      background: var(--tarjeta);
+      border: 1px solid var(--borde);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+    }
+    .access-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .mono-badge {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #064e3b 0%, #10b981 100%);
+      border: 2px solid var(--dorado);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1.05rem;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .access-top h2 { margin: 0; font-size: 1.2rem; }
+    .access-top p { margin: 3px 0 0; font-size: 0.8rem; color: var(--acento-suave); font-weight: 600; }
+
+    .empresa-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--borde);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      font-size: 0.8rem;
+    }
+    .empresa-row label { color: var(--silenciado); font-weight: 600; white-space: nowrap; }
+    .empresa-row input {
+      flex: 1;
+      background: var(--tarjeta);
+      color: var(--acento-suave);
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .channel-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 460px) {
+      .channel-grid { grid-template-columns: 1fr; }
+    }
+    .channel-btn {
+      background: var(--bg);
+      color: var(--texto);
+      border: 1px solid var(--borde);
+      border-radius: 10px;
+      padding: 11px 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .channel-btn:hover { border-color: var(--acento); background: var(--tarjeta-2); }
+    .channel-btn.activo {
+      border-color: var(--acento);
+      background: #12261a;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35);
+    }
+    .channel-name { font-weight: 700; font-size: 0.9rem; }
+    .channel-tag { font-size: 0.74rem; color: var(--silenciado); }
+    .channel-btn.boss .channel-tag { color: var(--dorado); }
+    .channel-btn.guest .channel-tag { color: var(--acento-suave); }
+
+    .pin-panel {
+      background: var(--bg);
+      border: 1px solid var(--borde);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .pin-panel.oculto { display: none; }
+    .pin-label { display: block; font-size: 0.84rem; color: var(--silenciado); margin-bottom: 8px; }
+    .pin-row { display: flex; gap: 8px; }
+    .pin-input {
+      flex: 1;
+      padding: 11px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--borde);
+      background: var(--tarjeta);
+      color: var(--texto);
+      font-size: 1rem;
+      letter-spacing: 3px;
+      outline: none;
+    }
+    .pin-input:focus { border-color: var(--acento); }
+    .btn-primary {
+      padding: 11px 18px;
+      border-radius: 8px;
+      border: none;
+      background: var(--acento);
+      color: #050806;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-primary:hover { background: var(--acento-suave); }
+    .oculto { display: none !important; }
+    .error-msg { min-height: 18px; font-size: 0.82rem; color: var(--error); margin-top: 6px; }
+
+    /* App principal */
+    #app-main {
+      display: none;
+      flex-direction: column;
+      height: 100vh;
+    }
+    #app-main.visible { display: flex; }
+
+    header {
+      background: var(--tarjeta);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 2px solid var(--acento);
+      flex-wrap: wrap;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header-titles h1 { margin: 0; font-size: 1.06rem; display: flex; align-items: center; gap: 8px; }
+    .pro-pill {
+      font-size: 0.65rem;
+      background: rgba(251, 191, 36, 0.18);
+      border: 1px solid var(--dorado);
+      color: var(--dorado);
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 800;
+    }
+    .header-titles span {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--acento);
+      font-weight: 600;
+    }
+    .header-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 3px;
+    }
+    .badge {
+      font-size: 0.71rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--tarjeta-2);
+      border: 1px solid var(--borde);
+      color: #e2e8f0;
+    }
+    .badge.sales {
+      background: rgba(52, 211, 153, 0.16);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #a7f3d0;
+      font-weight: 700;
+    }
+    .badge.cloud {
+      background: rgba(251, 191, 36, 0.14);
+      border-color: rgba(251, 191, 36, 0.4);
+      color: #fde68a;
+    }
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mini-btn {
+      background: var(--bg);
+      color: var(--texto);
+      border: 1px solid var(--borde);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: 0.2s;
+      font-weight: 600;
+    }
+    .mini-btn:hover { border-color: var(--acento); background: var(--tarjeta-2); }
+    .mini-btn.gold { border-color: rgba(251, 191, 36, 0.55); color: var(--dorado); }
+    .mini-btn.green { border-color: rgba(52, 211, 153, 0.5); color: var(--acento-suave); }
+
+    /* Sub-barra de cabina */
+    .sub-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 16px;
+      background: #0b120e;
+      border-bottom: 1px solid var(--borde);
+      font-size: 0.78rem;
+    }
+    .nick-box { display: flex; gap: 6px; align-items: center; }
+    .nick-input {
+      background: var(--tarjeta);
+      color: var(--texto);
+      border: 1px solid var(--borde);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 0.76rem;
+      width: 150px;
+      outline: none;
+    }
+    .cabina-links { display: flex; gap: 6px; flex-wrap: wrap; }
+    .cabina-link {
+      text-decoration: none;
+      background: var(--tarjeta);
+      color: var(--acento-suave);
+      border: 1px solid var(--borde);
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+
+    /* Panel PRO en vivo */
+    #pro-drawer {
+      display: none;
+      background: #0b140e;
+      border-bottom: 1px solid var(--borde);
+      padding: 12px 16px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+    #pro-drawer.visible { display: block; }
+    .pro-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 820px) {
+      .pro-grid { grid-template-columns: 1fr; }
+    }
+    .pro-card {
+      background: var(--tarjeta);
+      border: 1px solid var(--borde);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .pro-card h3 {
+      margin: 0 0 8px;
+      font-size: 0.82rem;
+      color: var(--dorado);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+    th, td { padding: 5px 6px; border-bottom: 1px solid var(--borde); text-align: left; }
+    th { color: var(--silenciado); }
+    .kb-form { display: flex; flex-direction: column; gap: 6px; }
+    .kb-input, .kb-textarea {
+      background: var(--bg);
+      color: var(--texto);
+      border: 1px solid var(--borde);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 0.76rem;
+      outline: none;
+    }
+    .kb-textarea { min-height: 50px; resize: vertical; }
+    .kb-list { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 5px; }
+    .kb-chip {
+      font-size: 0.7rem;
+      background: var(--tarjeta-2);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: var(--acento-suave);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .quick-bar {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      padding: 9px 16px;
+      background: #080d0a;
+      border-bottom: 1px solid var(--borde);
+    }
+    @media (min-width: 768px) {
+      .quick-bar { grid-template-columns: repeat(3, 1fr); }
+    }
+    .quick-btn {
+      background: var(--tarjeta);
+      color: var(--texto);
+      border: 1px solid var(--borde);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      text-align: left;
+    }
+    .quick-btn:hover { border-color: var(--acento); background: var(--tarjeta-2); }
+
+    #chat-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .msg {
+      max-width: 85%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      line-height: 1.5;
+      font-size: 0.92rem;
+      white-space: pre-wrap;
+    }
+    .msg strong { color: var(--acento-suave); }
+    .user {
+      align-self: flex-end;
+      background: var(--azul);
+      color: #ffffff;
+      border-bottom-right-radius: 2px;
+    }
+    .bot {
+      align-self: flex-start;
+      background: var(--tarjeta);
+      border-left: 3px solid var(--acento);
+      border-bottom-left-radius: 2px;
+    }
+    .sales-toast {
+      align-self: center;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #a7f3d0;
+      font-size: 0.78rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    form#chat-form {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      background: var(--tarjeta);
+      border-top: 1px solid var(--borde);
+    }
+    form#chat-form input {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--borde);
+      background: var(--bg);
+      color: white;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    form#chat-form button {
+      padding: 0 20px;
+      border-radius: 8px;
+      border: none;
+      background: var(--acento);
+      color: #050806;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Selector de canal / acceso -->
+  <div id="access-screen">
+    <div class="access-card">
+      <div class="access-top">
+        <div class="mono-badge">JDM</div>
+        <div>
+          <h2>Juanda Responde PRO</h2>
+          <p>No cierro ventas. Entreno mentes que cierran.</p>
+        </div>
+      </div>
+
+      <div class="empresa-row">
+        <label for="empresa-input">🏢 Espacio / Empresa:</label>
+        <input type="text" id="empresa-input" value="global_assist" placeholder="ej: global_assist, cliente_1">
+      </div>
+
+      <div class="channel-grid">
+        <button type="button" class="channel-btn boss" data-channel="boss">
+          <span class="channel-name">👑 The Boss</span>
+          <span class="channel-tag">PIN • Consolidado y Cerebro PRO</span>
+        </button>
+        <button type="button" class="channel-btn activo" data-channel="alisson">
+          <span class="channel-name">Alisson Urrego</span>
+          <span class="channel-tag">Canal asesor • Con PIN</span>
+        </button>
+        <button type="button" class="channel-btn" data-channel="pedro">
+          <span class="channel-name">Pedro Nieva</span>
+          <span class="channel-tag">Canal asesor • Con PIN</span>
+        </button>
+        <button type="button" class="channel-btn" data-channel="isabel">
+          <span class="channel-name">Isabel Nieva Corrales</span>
+          <span class="channel-tag">Canal asesor • Con PIN</span>
+        </button>
+        <button type="button" class="channel-btn" data-channel="andrea">
+          <span class="channel-name">Andrea Hurtado</span>
+          <span class="channel-tag">Canal asesor • Con PIN</span>
+        </button>
+        <button type="button" class="channel-btn guest" data-channel="guest">
+          <span class="channel-name">Usuario invitado</span>
+          <span class="channel-tag">Sin PIN • Consulta rápida</span>
+        </button>
+      </div>
+
+      <div class="pin-panel" id="pin-panel">
+        <label class="pin-label" id="pin-label" for="pin-input">Ingresa tu PIN para abrir tu canal:</label>
+        <div class="pin-row">
+          <input type="password" inputmode="numeric" id="pin-input" class="pin-input" placeholder="PIN" autocomplete="off">
+          <button type="button" class="btn-primary" id="btn-enter-pin">Entrar</button>
+        </div>
+        <div class="error-msg" id="access-error"></div>
+      </div>
+
+      <div id="guest-action" class="oculto">
+        <button type="button" class="btn-primary" style="width:100%" id="btn-enter-guest">Entrar como Invitado</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interfaz principal -->
+  <div id="app-main">
+    <header>
+      <div class="header-left">
+        <div class="mono-badge" style="width:42px;height:42px;font-size:0.9rem;">JDM</div>
+        <div class="header-titles">
+          <h1>Juanda Responde <span class="pro-pill">PRO TIEMPO REAL</span></h1>
+          <span>Construyendo hoy el futuro que me prometí.</span>
+          <div class="header-badges">
+            <div class="badge" id="active-badge">Canal activo</div>
+            <div class="badge" id="empresa-badge">Empresa: global_assist</div>
+            <div class="badge sales" id="sales-badge">Ventas hoy: 0</div>
+            <div class="badge cloud" id="cloud-badge">● Nube en vivo</div>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="mini-btn gold" id="btn-toggle-pro">📊 Panel PRO Equipo</button>
+        <button type="button" class="mini-btn green" id="btn-export-excel">📥 Excel</button>
+        <button type="button" class="mini-btn" id="btn-clear-chat">Limpiar</button>
+        <button type="button" class="mini-btn" id="btn-switch-channel">Cambiar canal</button>
+      </div>
+    </header>
+
+    <div class="sub-toolbar">
+      <div class="nick-box">
+        <label for="nick-input" style="color: var(--silenciado);">Trato:</label>
+        <input type="text" id="nick-input" class="nick-input" placeholder="Ej: Ali, Pipe...">
+        <button type="button" class="mini-btn" id="btn-save-nick">Guardar</button>
+      </div>
+      <div class="cabina-links">
+        <a class="cabina-link" href="http://tmkcol.gag.com.co/vicidial/welcome.php" target="_blank" rel="noopener noreferrer">VICIdial</a>
+        <a class="cabina-link" href="https://gia.gag.com.co/" target="_blank" rel="noopener noreferrer">GIA</a>
+        <a class="cabina-link" href="https://oficinavirtual.epm.com.co/vpn/index.html" target="_blank" rel="noopener noreferrer">CRM EPM</a>
+      </div>
+    </div>
+
+    <!-- Panel PRO: Consolidado en vivo + Cerebro Centralizado -->
+    <div id="pro-drawer">
+      <div class="pro-grid">
+        <div class="pro-card">
+          <h3>
+            <span>📈 Ventas del Equipo en Tiempo Real</span>
+            <span id="pro-totals-label" style="color: var(--acento-suave);">Demanda: 0 | Asistencia: 0</span>
+          </h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Asesor</th>
+                <th>Cédula</th>
+                <th>Demanda</th>
+                <th>Asistencia</th>
+              </tr>
+            </thead>
+            <tbody id="pro-sales-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="pro-card" id="kb-admin-card">
+          <h3><span>🧠 Cerebro Centralizado (Actualiza la IA en vivo)</span></h3>
+          <div class="kb-form">
+            <input type="text" id="kb-topic" class="kb-input" placeholder="Título o tema (ej: Tarifas EPM Abril, Bono Hoy)">
+            <textarea id="kb-answer" class="kb-textarea" placeholder="Escribe la tarifa, política o instrucción que la IA usará para responder a todo el equipo..."></textarea>
+            <button type="button" class="mini-btn green" id="btn-add-kb">+ Publicar regla para todo el equipo</button>
+          </div>
+          <div class="kb-list" id="kb-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="quick-bar">
+      <button type="button" class="quick-btn" data-q="Me dijo que está muy caro. ¿Cómo se lo rebato corto y natural en llamada?">🛡️ Rebate: Está caro</button>
+      <button type="button" class="quick-btn" data-q="Me dijo que lo va a pensar o que llame después. ¿Cómo lo amarró sin sonar pesado?">⏳ Rebate: Lo pienso</button>
+      <button type="button" class="quick-btn" data-q="Me dijo que no le interesa o que ya tiene otro servicio. Dame un gancho rápido.">🎯 Rebate: No interesa</button>
+      <button type="button" class="quick-btn" data-q="Dame la estructura rápida de la llamada: gancho, sondeo, oferta y cierre.">📞 Estructura de Llamada</button>
+      <button type="button" class="quick-btn" data-q="¿Cuáles son los precios vigentes y horarios de EPM a tu Puerta?">💰 Tarifas Vigentes</button>
+      <button type="button" class="quick-btn" data-q="Dame 3 cierres de doble alternativa rápidos para usar ya.">✅ Cierres Rápidos</button>
+    </div>
+
+    <div id="chat-box"></div>
+
+    <form id="chat-form">
+      <input type="text" id="user-input" placeholder="Pregunta a la IA o reporta ventas (ej: hoy vendí 1 de asistencia cc 1037...)..." autocomplete="off">
+      <button type="submit">Enviar</button>
+    </form>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://lbkzggukbsihavqvhqwo.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_rfiTFWEdhESK0Ut-6RbFNA_dBNmVSsF';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const CHANNELS = {
+      boss: {
+        id: 'boss',
+        name: 'The Boss',
+        role: 'boss',
+        pin: '1298',
+        badge: '👑 The Boss • Admin',
+        greeting: '¡Qué más, Jefe! Conectado en tiempo real a la nube. Aquí ves el consolidado de todo el equipo y puedes actualizar las reglas de la IA al instante.'
+      },
+      alisson: {
+        id: 'alisson',
+        name: 'Alisson Urrego',
+        role: 'agent',
+        pin: '12103',
+        badge: 'Alisson Urrego',
+        greeting: '¡Hola Alisson! Ya estás conectada en vivo. Pregúntame lo que necesites en llamada o reporta tus ventas y se cargan directo al tablero.'
+      },
+      pedro: {
+        id: 'pedro',
+        name: 'Pedro Nieva',
+        role: 'agent',
+        pin: '1203',
+        badge: 'Pedro Nieva',
+        greeting: '¡Qué hubo Pedro! Canal conectado en tiempo real. Cuéntame cómo viene la llamada o reporta tus cierres.'
+      },
+      isabel: {
+        id: 'isabel',
+        name: 'Isabel Nieva Corrales',
+        role: 'agent',
+        pin: '1203',
+        badge: 'Isabel Nieva Corrales',
+        greeting: '¡Hola Isabel! Canal en vivo activo. Pásame la objeción del cliente o reporta tus ventas del día.'
+      },
+      andrea: {
+        id: 'andrea',
+        name: 'Andrea Hurtado',
+        role: 'agent',
+        pin: '1203',
+        badge: 'Andrea Hurtado',
+        greeting: '¡Hola Andrea! Ya estamos en vivo. Dime qué rebate necesitas o reporta tu cierre.'
+      },
+      guest: {
+        id: 'guest',
+        name: 'Usuario invitado',
+        role: 'guest',
+        pin: null,
+        badge: 'Invitado',
+        greeting: '¡Hola! Estás en modo Invitado conectado a la IA en tiempo real.'
+      }
+    };
+
+    const NICK_PREFIX = 'juanda_pro_nick_';
+    let selectedChannelId = 'alisson';
+    let activeChannel = null;
+    let activeEmpresaId = 'global_assist';
+    let chatHistory = [];
+    let cloudSales = [];
+    let cloudKB = [];
+    let realtimeChannel = null;
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getSavedNick(channelId) {
+      if (!channelId || channelId === 'guest') return '';
+      try { return localStorage.getItem(NICK_PREFIX + channelId) || ''; } catch (e) { return ''; }
+    }
+
+    function setSavedNick(channelId, nick) {
+      if (!channelId || channelId === 'guest') return;
+      try {
+        const clean = String(nick || '').trim();
+        if (clean) localStorage.setItem(NICK_PREFIX + channelId, clean);
+        else localStorage.removeItem(NICK_PREFIX + channelId);
+      } catch (e) {}
+      document.getElementById('nick-input').value = getSavedNick(channelId);
+    }
+
+    async function syncCloudData() {
+      try {
+        const [salesRes, kbRes] = await Promise.all([
+          sb.from('ventas_equipo')
+            .select('*')
+            .eq('empresa_id', activeEmpresaId)
+            .order('id', { ascending: false })
+            .limit(300),
+          sb.from('conocimiento_equipo')
+            .select('*')
+            .eq('empresa_id', activeEmpresaId)
+            .order('id', { ascending: false })
+            .limit(100)
+        ]);
+
+        if (!salesRes.error) cloudSales = salesRes.data || [];
+        if (!kbRes.error) cloudKB = kbRes.data || [];
+
+        document.getElementById('cloud-badge').textContent = '● Nube en vivo';
+        renderDashboard();
+      } catch (e) {
+        document.getElementById('cloud-badge').textContent = '⚠️ Sin red';
+      }
+    }
+
+    function startRealtime() {
+      if (realtimeChannel) sb.removeChannel(realtimeChannel);
+
+      realtimeChannel = sb
+        .channel('live_' + activeEmpresaId)
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'ventas_equipo', filter: `empresa_id=eq.${activeEmpresaId}` },
+          (payload) => {
+            const row = payload.new;
+            if (!cloudSales.some(s => s.id === row.id)) {
+              cloudSales.unshift(row);
+              renderDashboard();
+              const cant = (Number(row.demanda) || 0) + (Number(row.asistencia) || 0);
+              const tipo = Number(row.asistencia) > 0 ? 'asistencia' : 'demanda';
+              renderMessage(`☁️ En vivo: ${row.asesor} cerró +${cant} de ${tipo}.`, 'sales-toast');
+            }
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'conocimiento_equipo', filter: `empresa_id=eq.${activeEmpresaId}` },
+          (payload) => {
+            const row = payload.new;
+            if (!cloudKB.some(k => k.id === row.id)) {
+              cloudKB.unshift(row);
+              renderDashboard();
+              renderMessage(`🧠 El líder actualizó la IA en vivo: "${row.titulo}".`, 'sales-toast');
+            }
+          }
+        )
+        .subscribe();
+    }
+
+    function renderDashboard() {
+      const today = getTodayISO();
+      const todaySales = cloudSales.filter(r => r.fecha === today);
+
+      const isBoss = activeChannel && activeChannel.role === 'boss';
+      const myName = activeChannel ? (getSavedNick(activeChannel.id) || activeChannel.name) : '';
+
+      const relevantToday = isBoss
+        ? todaySales
+        : todaySales.filter(r => r.asesor === myName || r.asesor === activeChannel?.name);
+
+      const badgeCount = relevantToday.reduce((a, b) => a + (Number(b.demanda) || 0) + (Number(b.asistencia) || 0), 0);
+      document.getElementById('sales-badge').textContent = isBoss
+        ? `Equipo hoy: ${badgeCount}`
+        : `Mis ventas hoy: ${badgeCount}`;
+
+      const visibleRows = isBoss
+        ? cloudSales
+        : cloudSales.filter(r => r.asesor === myName || r.asesor === activeChannel?.name);
+
+      const totalDem = visibleRows.reduce((a, b) => a + (Number(b.demanda) || 0), 0);
+      const totalAsis = visibleRows.reduce((a, b) => a + (Number(b.asistencia) || 0), 0);
+      document.getElementById('pro-totals-label').textContent = `Demanda: ${totalDem} | Asistencia: ${totalAsis}`;
+
+      const tbody = document.getElementById('pro-sales-tbody');
+      if (!visibleRows.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color:var(--silenciado);">Sin ventas registradas aún.</td></tr>';
+      } else {
+        tbody.innerHTML = visibleRows.map(r => `
+          <tr>
+            <td>${escapeHtml(r.fecha)}</td>
+            <td><strong>${escapeHtml(r.asesor)}</strong></td>
+            <td>${escapeHtml(r.cedula || '-')}</td>
+            <td>${Number(r.demanda) || 0}</td>
+            <td>${Number(r.asistencia) || 0}</td>
+          </tr>
+        `).join('');
+      }
+
+      document.getElementById('kb-list').innerHTML = cloudKB.map(k =>
+        `<span class="kb-chip">📌 ${escapeHtml(k.titulo)}</span>`
+      ).join('');
+    }
+
+    function isAsistenciaText(text) {
+      return /(asistencia|asistencias|hogar|hogares|empresa|empresas|red interna|alcantarillado|electrodomestico|electrodoméstico)/i.test(text);
+    }
+
+    function extractCedula(text) {
+      const labeled = text.match(/(?:c[eé]dula|c\.?\s*c\.?|cc|doc|id)\s*[:#-]?\s*(\d{6,12})/i);
+      if (labeled && labeled[1]) return labeled[1];
+      const cleaned = text.replace(/(?:hoy\s+)?(?:vend[ií]|cerr[eé]|llevo|met[ií]|sum[oó]|hice|report[oó])\s+\d{1,3}\s*(?:ventas?|cierres?)?/gi, ' ');
+      const num = cleaned.match(/(\d{6,12})/);
+      return num ? num[1] : '';
+    }
+
+    async function tryRecordSaleCloud(text) {
+      if (!activeChannel || activeChannel.role === 'guest') return null;
+      const lower = text.toLowerCase();
+      if (lower.includes('?') || lower.includes('¿')) return null;
+
+      const match = lower.match(/(?:hoy\s+)?(?:vend[ií]|cerr[eé]|llevo|met[ií]|sum[oó]|hice|report[oó])\s+(\d{1,3})\s*(?:ventas?|cierres?)?/);
+      if (!match) return null;
+
+      const count = parseInt(match[1], 10);
+      if (!Number.isFinite(count) || count <= 0) return null;
+
+      const asistencia = isAsistenciaText(text);
+      const cedula = extractCedula(text);
+      const advisorName = getSavedNick(activeChannel.id) || activeChannel.name;
+
+      const { data, error } = await sb
+        .from('ventas_equipo')
+        .insert([{
+          empresa_id: activeEmpresaId,
+          fecha: getTodayISO(),
+          asesor: advisorName,
+          cedula,
+          demanda: asistencia ? 0 : count,
+          asistencia: asistencia ? count : 0
+        }])
+        .select()
+        .single();
+
+      if (error) return null;
+      if (data && !cloudSales.some(s => s.id === data.id)) {
+        cloudSales.unshift(data);
+        renderDashboard();
+      }
+      return { count, tipo: asistencia ? 'asistencia' : 'demanda', cedula };
+    }
+
+    function exportExcel() {
+      if (typeof XLSX === 'undefined') return;
+      const isBoss = activeChannel && activeChannel.role === 'boss';
+      const myName = activeChannel ? (getSavedNick(activeChannel.id) || activeChannel.name) : '';
+      const list = isBoss
+        ? cloudSales
+        : cloudSales.filter(r => r.asesor === myName || r.asesor === activeChannel?.name);
+
+      if (!list.length) {
+        renderMessage('No hay ventas registradas para exportar aún.', 'bot');
+        return;
+      }
+
+      const rows = [...list].reverse().map(r => ({
+        Fecha: r.fecha || '',
+        Asesor: r.asesor || '',
+        cedula: r.cedula || '',
+        demanda: Number(r.demanda) || 0,
+        asistencia: Number(r.asistencia) || 0
+      }));
+
+      rows.push({
+        Fecha: 'TOTAL',
+        Asesor: isBoss ? 'CONSOLIDADO EQUIPO' : myName,
+        cedula: '',
+        demanda: rows.reduce((a, b) => a + b.demanda, 0),
+        asistencia: rows.reduce((a, b) => a + b.asistencia, 0)
+      });
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(rows, { header: ['Fecha', 'Asesor', 'cedula', 'demanda', 'asistencia'] });
+      XLSX.utils.book_append_sheet(wb, ws, 'Ventas');
+      XLSX.writeFile(wb, `${activeEmpresaId}_ventas_${getTodayISO()}.xlsx`);
+    }
+
+    function escapeHtml(text) {
+      return String(text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function formatText(text) {
+      let safe = escapeHtml(text);
+      safe = safe.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      safe = safe.replace(/^\s*[\*\-]\s+/gm, '• ');
+      return safe;
+    }
+
+    function renderMessage(text, sender) {
+      const box = document.getElementById('chat-box');
+      const div = document.createElement('div');
+      div.className = 'msg ' + sender;
+      if (sender === 'bot') div.innerHTML = formatText(text);
+      else div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+
+    // Selección de canal
+    document.querySelectorAll('.channel-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedChannelId = btn.getAttribute('data-channel');
+        document.querySelectorAll('.channel-btn').forEach(b => b.classList.remove('activo'));
+        btn.classList.add('activo');
+
+        const ch = CHANNELS[selectedChannelId];
+        document.getElementById('access-error').textContent = '';
+        document.getElementById('pin-input').value = '';
+        if (ch.role === 'guest') {
+          document.getElementById('pin-panel').classList.add('oculto');
+          document.getElementById('guest-action').classList.remove('oculto');
+        } else {
+          document.getElementById('pin-panel').classList.remove('oculto');
+          document.getElementById('guest-action').classList.add('oculto');
+          document.getElementById('pin-label').textContent = `Ingresa el PIN de ${ch.name}:`;
+          document.getElementById('pin-input').focus();
+        }
+      });
+    });
+
+    async function openChannel(ch) {
+      activeChannel = ch;
+      const rawEmp = document.getElementById('empresa-input').value.trim();
+      activeEmpresaId = rawEmp ? rawEmp.toLowerCase().replace(/[^a-z0-9_-]+/g, '_') : 'global_assist';
+
+      document.getElementById('active-badge').textContent = ch.badge;
+      document.getElementById('empresa-badge').textContent = `Empresa: ${activeEmpresaId}`;
+      document.getElementById('nick-input').value = getSavedNick(ch.id);
+      document.getElementById('access-screen').classList.add('oculto');
+      document.getElementById('app-main').classList.add('visible');
+
+      document.getElementById('kb-admin-card').style.display = ch.role === 'boss' ? 'block' : 'none';
+      if (ch.role === 'boss') document.getElementById('pro-drawer').classList.add('visible');
+      else document.getElementById('pro-drawer').classList.remove('visible');
+
+      const box = document.getElementById('chat-box');
+      box.innerHTML = '';
+      chatHistory = [{ sender: 'bot', text: ch.greeting }];
+      renderMessage(ch.greeting, 'bot');
+
+      await syncCloudData();
+      startRealtime();
+    }
+
+    document.getElementById('btn-enter-pin').addEventListener('click', () => {
+      const ch = CHANNELS[selectedChannelId];
+      const pin = document.getElementById('pin-input').value.trim();
+      if (pin !== ch.pin) {
+        document.getElementById('access-error').textContent = 'PIN incorrecto.';
+        return;
+      }
+      openChannel(ch);
+    });
+
+    document.getElementById('pin-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('btn-enter-pin').click();
+      }
+    });
+
+    document.getElementById('btn-enter-guest').addEventListener('click', () => openChannel(CHANNELS.guest));
+    document.getElementById('btn-switch-channel').addEventListener('click', () => {
+      document.getElementById('app-main').classList.remove('visible');
+      document.getElementById('access-screen').classList.remove('oculto');
+    });
+
+    document.getElementById('btn-toggle-pro').addEventListener('click', () => {
+      document.getElementById('pro-drawer').classList.toggle('visible');
+      syncCloudData();
+    });
+
+    document.getElementById('btn-export-excel').addEventListener('click', exportExcel);
+    document.getElementById('btn-save-nick').addEventListener('click', () => {
+      if (!activeChannel) return;
+      setSavedNick(activeChannel.id, document.getElementById('nick-input').value);
+      renderDashboard();
+    });
+
+    document.getElementById('btn-clear-chat').addEventListener('click', () => {
+      if (!activeChannel) return;
+      chatHistory = [{ sender: 'bot', text: activeChannel.greeting }];
+      document.getElementById('chat-box').innerHTML = '';
+      renderMessage(activeChannel.greeting, 'bot');
+    });
+
+    document.getElementById('btn-add-kb').addEventListener('click', async () => {
+      const titulo = document.getElementById('kb-topic').value.trim();
+      const respuesta = document.getElementById('kb-answer').value.trim();
+      if (!titulo || !respuesta) return;
+
+      const { error } = await sb.from('conocimiento_equipo').insert([{
+        empresa_id: activeEmpresaId,
+        tema: titulo.toLowerCase(),
+        titulo,
+        respuesta
+      }]);
+
+      if (!error) {
+        document.getElementById('kb-topic').value = '';
+        document.getElementById('kb-answer').value = '';
+        await syncCloudData();
+        renderMessage(`🧠 Regla publicada en vivo. Toda la IA del equipo ya responde con "${titulo}".`, 'sales-toast');
+      }
+    });
+
+    document.querySelectorAll('.quick-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('user-input').value = btn.getAttribute('data-q');
+        sendMsg();
+      });
+    });
+
+    document.getElementById('chat-form').addEventListener('submit', e => {
+      e.preventDefault();
+      sendMsg();
+    });
+
+    async function sendMsg() {
+      if (!activeChannel) return;
+      const input = document.getElementById('user-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      renderMessage(text, 'user');
+      chatHistory.push({ sender: 'user', text });
+      input.value = '';
+
+      const sale = await tryRecordSaleCloud(text);
+      if (sale) {
+        const ccText = sale.cedula ? ` (CC ${sale.cedula})` : '';
+        renderMessage(`☁️ Venta guardada en Supabase: +${sale.count} de ${sale.tipo}${ccText}.`, 'sales-toast');
+      }
+
+      const loading = renderMessage('Pensando la jugada...', 'bot');
+      const activeNick = getSavedNick(activeChannel.id);
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: text,
+            empresaId: activeEmpresaId,
+            channel: {
+              id: activeChannel.id,
+              name: activeChannel.name,
+              role: activeChannel.role
+            },
+            preferredName: activeNick,
+            history: chatHistory.slice(-10).map(m => ({
+              role: m.sender === 'user' ? 'user' : 'assistant',
+              content: m.text
+            }))
+          })
+        });
+        const data = await res.json();
+        const reply = data.reply || data.error || 'Sin respuesta.';
+        loading.innerHTML = formatText(reply);
+        chatHistory.push({ sender: 'bot', text: reply });
+      } catch (e) {
+        loading.textContent = 'Error de conexión con el servidor de IA.';
+      }
+    }
+  </script>
+</body>
+</html>
