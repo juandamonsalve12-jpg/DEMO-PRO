@@ -60,15 +60,16 @@ ${reglasNube || 'Usa tu conocimiento comercial estándar sobre manejo de objecio
 `.trim();
 
   try {
-    const apiKey = process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY;
-    if (!apiKey) {
+    const geminiKey = process.env.GEMINI_API_KEY;
+    const openaiKey = process.env.OPENAI_API_KEY;
+
+    if (!geminiKey && !openaiKey) {
       return res.status(500).json({
-        error: 'Falta configurar GEMINI_API_KEY o OPENAI_API_KEY en las variables de entorno de tu servidor.'
+        error: 'Falta configurar GEMINI_API_KEY o OPENAI_API_KEY en las variables de entorno de Vercel.'
       });
     }
 
-    // Compatible con Gemini API (Google AI Studio)
-    if (process.env.GEMINI_API_KEY) {
+    if (geminiKey) {
       const contents = [
         ...history.slice(-8).map((h) => ({
           role: h.role === 'assistant' ? 'model' : 'user',
@@ -78,7 +79,7 @@ ${reglasNube || 'Usa tu conocimiento comercial estándar sobre manejo de objecio
       ];
 
       const aiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -90,6 +91,12 @@ ${reglasNube || 'Usa tu conocimiento comercial estándar sobre manejo de objecio
       );
 
       const aiData = await aiRes.json();
+
+      if (!aiRes.ok) {
+        const apiMsg = aiData?.error?.message || 'Error al consultar la API de Gemini.';
+        return res.status(aiRes.status).json({ error: apiMsg });
+      }
+
       const reply =
         aiData?.candidates?.[0]?.content?.parts?.[0]?.text ||
         'No se pudo generar respuesta en este momento.';
@@ -97,12 +104,11 @@ ${reglasNube || 'Usa tu conocimiento comercial estándar sobre manejo de objecio
       return res.status(200).json({ reply });
     }
 
-    // Respaldo compatible con OpenAI si usas OPENAI_API_KEY
     const oaRes = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`
+        Authorization: `Bearer ${openaiKey}`
       },
       body: JSON.stringify({
         model: 'gpt-4o-mini',
@@ -115,6 +121,12 @@ ${reglasNube || 'Usa tu conocimiento comercial estándar sobre manejo de objecio
     });
 
     const oaData = await oaRes.json();
+
+    if (!oaRes.ok) {
+      const oaMsg = oaData?.error?.message || 'Error al consultar la API de OpenAI.';
+      return res.status(oaRes.status).json({ error: oaMsg });
+    }
+
     const reply =
       oaData?.choices?.[0]?.message?.content ||
       'No se pudo generar respuesta en este momento.';
@@ -122,6 +134,6 @@ ${reglasNube || 'Usa tu conocimiento comercial estándar sobre manejo de objecio
     return res.status(200).json({ reply });
   } catch (error) {
     console.error('Error en /api/chat:', error);
-    return res.status(500).json({ error: 'Error interno conectando con la IA.' });
+    return res.status(500).json({ error: 'Error interno conectando con el servidor de IA.' });
   }
 }
